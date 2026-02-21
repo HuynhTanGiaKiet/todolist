@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Todo List - Fullstack</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-5">
+    <h2 class="mb-4">Quản lý Công Việc (Level 2 & 3)</h2>
+
+    <div class="card p-3 mb-4">
+        <form action="/task/add" method="POST">
+            <div class="mb-3">
+                <label class="form-label">Tên công việc:</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Phân quyền/Giao việc</label>
+                <select name="assignees" class="form-select" multiple required>
+                    <% users.forEach(user => { %>
+                        <option value="<%= user._id %>">
+                            <%= user.username %> (<%= user.role %>)
+                        </option>
+                    <% }) %>
+                </select>
+                <small class="text-muted">Tính năng Level 3: Admin có thể giao 1 task cho nhiều người (normal).</small>
+            </div>
+            <button type="submit" class="btn btn-primary">Thêm Công Việc</button>
+        </form>
+    </div>
+
+    <ul class="list-group">
+        <% tasks.forEach(task => { %>
+            <li class="list-group-item mb-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5>
+                        <%= task.title %> 
+                        <% if(task.isFullyDone) { %> <span class="badge bg-success">Đã hoàn thành</span> <% } %>
+                    </h5>
+                    <form action="/task/delete/<%= task._id %>?_method=DELETE" method="POST">
+                        <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                    </form>
+                </div>
+
+                <% 
+                   let total = task.assignees.length;
+                   let doneCount = task.assignees.filter(a => a.isDone).length;
+                   let percent = total > 0 ? (doneCount / total) * 100 : 0;
+                %>
+                <div class="progress mb-3" style="height: 20px;">
+                    <div class="progress-bar progress-bar-striped <%= percent === 100 ? 'bg-success' : 'bg-info' %>" 
+                         role="progressbar" 
+                         style="width: <%= percent %>%;" 
+                         aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100">
+                        <%= Math.round(percent) %>%
+                    </div>
+                </div>
+
+                <ul class="list-group list-group-flush">
+                    <% task.assignees.forEach(assignee => { %>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Người làm: <strong><%= assignee.user.username %></strong></span>
+                            
+                            <% if(assignee.isDone) { %>
+                                <span class="text-success">✔ Đã xong</span>
+                            <% } else { %>
+                                <form action="/task/complete/<%= task._id %>/user/<%= assignee.user._id %>" method="POST">
+                                    <button type="submit" class="btn btn-outline-success btn-sm">Click để Hoàn thành</button>
+                                </form>
+                            <% } %>
+                        </li>
+                    <% }) %>
+                </ul>
+            </li>
+        <% }) %>
+    </ul>
+</body>
+</html>
